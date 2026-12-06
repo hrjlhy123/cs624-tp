@@ -1,7 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
-  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { GameBackdrop } from "../../components/GameBackdrop";
 import { SoundToggle } from "../../components/SoundToggle";
 import { playGameSound, stopGameSound } from "../../utils/gameAudio";
 import { useGameSettings } from "../../utils/gameSettings";
@@ -105,11 +105,7 @@ export default function Loading() {
   const readyCount = players.filter((player) => player.ready).length;
 
   return (
-    <ImageBackground
-      source={require("../../assets/images/background.jpg")}
-      style={styles.background}
-      blurRadius={2}
-    >
+    <GameBackdrop>
       <ScrollView contentContainerStyle={styles.overlayWrapper}>
         <View style={[styles.overlay, compact && styles.overlayCompact]}>
           <View style={styles.header}>
@@ -174,16 +170,11 @@ export default function Loading() {
           </Pressable>
         </View>
       </ScrollView>
-    </ImageBackground>
+    </GameBackdrop>
   );
 }
 
 const styles = StyleSheet.create({
-  background: {
-    flex: 1,
-    width: "100%",
-    height: "100%",
-  },
   overlayWrapper: {
     flexGrow: 1,
     justifyContent: "center",

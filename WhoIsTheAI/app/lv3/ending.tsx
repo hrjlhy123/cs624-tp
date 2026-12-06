@@ -5,13 +5,13 @@ import {
   AccessibilityInfo,
   Animated,
   Easing,
-  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { GameBackdrop } from "../../components/GameBackdrop";
 import { ResultEmblem, type GameResult } from "../../components/ResultEmblem";
 import { playGameSound, stopGameSound } from "../../utils/gameAudio";
 import { disconnectSocket } from "../../utils/socketRef";
@@ -117,11 +117,7 @@ export default function Ending() {
   });
 
   return (
-    <ImageBackground
-      source={require("../../assets/images/background.jpg")}
-      style={styles.background}
-      blurRadius={1}
-    >
+    <GameBackdrop blurRadius={1}>
       <ScrollView style={{ backgroundColor: theme.scrim }} contentContainerStyle={styles.page}>
         <View style={styles.content}>
           <View aria-hidden={true} pointerEvents="none" style={styles.artwork}>
@@ -201,15 +197,11 @@ export default function Ending() {
           </View>
         </View>
       </ScrollView>
-    </ImageBackground>
+    </GameBackdrop>
   );
 }
 
 const styles = StyleSheet.create({
-  background: {
-    flex: 1,
-    overflow: "hidden",
-  },
   page: {
     flexGrow: 1,
     justifyContent: "center",

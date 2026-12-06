@@ -1,5 +1,6 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
+import { GameBackdrop } from "../components/GameBackdrop";
 
 export default function App() {
   const router = useRouter();
@@ -7,13 +8,7 @@ export default function App() {
   const compact = width < 420 || height < 680;
 
   return (
-    <View style={styles.container}>
-      <Image
-        source={require("../assets/images/background.jpg")}
-        style={styles.background}
-        resizeMode="cover"
-        blurRadius={2}
-      />
+    <GameBackdrop>
       <ScrollView
         contentContainerStyle={[
           styles.overlay,
@@ -59,27 +54,18 @@ export default function App() {
           </View>
         </View>
       </ScrollView>
-    </View>
+    </GameBackdrop>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    position: "relative",
-  },
-  background: {
-    position: "absolute",
-    width: "100%",
-    height: "100%",
-  },
   overlay: {
     flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 24,
     paddingVertical: 32,
-    backgroundColor: "rgba(0,0,0,0.62)",
+    backgroundColor: "rgba(3,9,19,0.37)",
   },
   overlayCompact: {
     paddingHorizontal: 16,

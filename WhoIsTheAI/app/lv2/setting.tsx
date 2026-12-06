@@ -1,6 +1,5 @@
 import { useRouter } from "expo-router";
 import {
-  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { GameBackdrop } from "../../components/GameBackdrop";
 import {
   defaultSettings,
   useGameSettings,
@@ -30,11 +30,7 @@ export default function Setting() {
   const settings = useGameSettings();
 
   return (
-    <ImageBackground
-      source={require("../../assets/images/background.jpg")}
-      style={styles.background}
-      blurRadius={2}
-    >
+    <GameBackdrop>
       <ScrollView
         contentContainerStyle={[
           styles.overlayWrapper,
@@ -86,16 +82,11 @@ export default function Setting() {
           </Pressable>
         </View>
       </ScrollView>
-    </ImageBackground>
+    </GameBackdrop>
   );
 }
 
 const styles = StyleSheet.create({
-  background: {
-    flex: 1,
-    width: "100%",
-    height: "100%",
-  },
   overlayWrapper: {
     flexGrow: 1,
     justifyContent: "center",

@@ -1,7 +1,6 @@
 import React from "react";
 import {
   Image,
-  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { GameBackdrop } from "../../components/GameBackdrop";
 import { useRouter } from "expo-router";
 
 export default function WhoIsTheAI() {
@@ -17,11 +17,7 @@ export default function WhoIsTheAI() {
   const compact = width < 420 || height < 700;
 
   return (
-    <ImageBackground
-      source={require("../../assets/images/background.jpg")}
-      style={styles.backgroundImage}
-      blurRadius={2}
-    >
+    <GameBackdrop>
       <ScrollView
         contentContainerStyle={[
           styles.overlayWrapper,
@@ -59,16 +55,11 @@ export default function WhoIsTheAI() {
           </View>
         </View>
       </ScrollView>
-    </ImageBackground>
+    </GameBackdrop>
   );
 }
 
 const styles = StyleSheet.create({
-  backgroundImage: {
-    flex: 1,
-    width: "100%",
-    height: "100%",
-  },
   overlayWrapper: {
     flexGrow: 1,
     justifyContent: "center",

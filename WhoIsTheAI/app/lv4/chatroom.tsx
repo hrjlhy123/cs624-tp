@@ -1,7 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ImageBackground,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,6 +11,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { GameBackdrop } from "../../components/GameBackdrop";
 import { SoundToggle } from "../../components/SoundToggle";
 import { playGameSound, stopGameSound } from "../../utils/gameAudio";
 import { useGameSettings } from "../../utils/gameSettings";
@@ -277,11 +277,7 @@ export default function Chatroom() {
   }, [router]);
 
   return (
-    <ImageBackground
-      source={require("../../assets/images/background.jpg")}
-      style={styles.background}
-      blurRadius={2}
-    >
+    <GameBackdrop>
       <KeyboardAvoidingView
         style={styles.keyboardView}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -319,16 +315,11 @@ export default function Chatroom() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </ImageBackground>
+    </GameBackdrop>
   );
 }
 
 const styles = StyleSheet.create({
-  background: {
-    flex: 1,
-    width: "100%",
-    height: "100%",
-  },
   keyboardView: {
     flex: 1,
   },
