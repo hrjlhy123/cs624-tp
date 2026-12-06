@@ -12,8 +12,11 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { getGameSettings } from "../../utils/gameSettings";
-import { getSocket } from "../../utils/socketRef";
+import { SoundToggle } from "../../components/SoundToggle";
+import { playGameSound, stopGameSound } from "../../utils/gameAudio";
+import { useGameSettings } from "../../utils/gameSettings";
+import { disconnectSocket, getSocket } from "../../utils/socketRef";
+import { useGameMusic } from "../../utils/useGameMusic";
 
 type ChatMessage = {
   name: string;
@@ -23,7 +26,8 @@ type ChatMessage = {
 export default function Chatroom() {
   const router = useRouter();
   const { width, height } = useWindowDimensions();
-  const settings = getGameSettings();
+  const settings = useGameSettings();
+  useGameMusic();
   const compact = settings.compactMode || width < 420 || height < 720;
   const [question, setQuestion] = useState("Waiting for the next question...");
   const [chatList, setChatList] = useState<ChatMessage[]>([]);
@@ -31,12 +35,17 @@ export default function Chatroom() {
   const [voteOptions, setVoteOptions] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [countdown, setCountdown] = useState<number | null>(null);
+  const timerLength = useRef(0);
   const [phase, setPhase] = useState<"qa" | "vote">("qa");
   const [isEliminated, setIsEliminated] = useState(false);
   const [statusText, setStatusText] = useState("");
+  const [selectedVote, setSelectedVote] = useState<string | null>(null);
+  const [connected, setConnected] = useState(() => getSocket()?.connected ?? false);
+  const [roundClosed, setRoundClosed] = useState(false);
   const hasAnswered = useRef(false);
   const hasVoted = useRef(false);
   const hasEliminated = useRef(false);
+  const votingDisabled = !connected || hasVoted.current || hasEliminated.current || roundClosed;
 
   const clearAnswers = () => {
     chatListRef.current = [];
@@ -47,38 +56,37 @@ export default function Chatroom() {
   const handleChat = (data: ChatMessage) => {
     if (!data || typeof data.name !== "string") return;
 
-    setChatList((prev) => {
-      const next = [
-        ...prev,
-        {
-          name: data.name,
-          text: typeof data.text === "string" ? data.text : "",
-        },
-      ];
-      chatListRef.current = next;
-      return next;
-    });
+    const next = [...chatListRef.current, {
+      name: data.name,
+      text: typeof data.text === "string" ? data.text : "",
+    }];
+    chatListRef.current = next;
+    setChatList(next);
   };
 
   const submitAnswer = () => {
     const socket = getSocket();
     const answer = message.trim();
-    if (!socket || hasEliminated.current || hasAnswered.current || !answer) {
+    if (!socket?.connected || hasEliminated.current || hasAnswered.current || !answer) {
       return;
     }
 
+    hasAnswered.current = true;
     socket.emit("answer", answer);
     setMessage("");
-    hasAnswered.current = true;
+    setStatusText("Answer submitted");
+    playGameSound("confirm");
   };
 
   const vote = (target: string) => {
     const socket = getSocket();
-    if (!socket || hasVoted.current || hasEliminated.current) return;
+    if (!socket?.connected || hasVoted.current || hasEliminated.current || roundClosed) return;
 
-    socket.emit("vote", { vote: target });
     hasVoted.current = true;
+    socket.emit("vote", { vote: target });
+    setSelectedVote(target);
     setStatusText(`Voted for ${target}`);
+    playGameSound("confirm");
   };
 
   const renderPhase = () => {
@@ -113,20 +121,21 @@ export default function Chatroom() {
             }
             placeholderTextColor="#aaa"
             style={styles.input}
-            editable={!hasEliminated.current && !hasAnswered.current}
-            autoFocus={settings.autoFocusAnswer && !hasEliminated.current}
+            editable={connected && !hasEliminated.current && !hasAnswered.current}
+            autoFocus={connected && settings.autoFocusAnswer && !hasEliminated.current}
             returnKeyType="done"
             onSubmitEditing={submitAnswer}
           />
           <Pressable
-            style={[
+            accessibilityRole="button"
+            style={({ pressed }) => [
               styles.answerButton,
-              (!message.trim() || hasAnswered.current || hasEliminated.current) &&
+              (pressed || !connected || !message.trim() || hasAnswered.current || hasEliminated.current) &&
                 styles.buttonDisabled,
             ]}
             onPress={submitAnswer}
             disabled={
-              !message.trim() || hasAnswered.current || hasEliminated.current
+              !connected || !message.trim() || hasAnswered.current || hasEliminated.current
             }
           >
             <Text style={styles.answerButtonText}>
@@ -145,12 +154,15 @@ export default function Chatroom() {
             voteOptions.map((player) => (
               <Pressable
                 key={player}
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedVote === player }}
                 onPress={() => vote(player)}
-                disabled={hasVoted.current || hasEliminated.current}
-                style={[
+                disabled={votingDisabled}
+                style={({ pressed }) => [
                   styles.voteButton,
-                  (hasVoted.current || hasEliminated.current) &&
+                  (pressed || (votingDisabled && selectedVote !== player)) &&
                     styles.buttonDisabled,
+                  selectedVote === player && styles.voteSelected,
                 ]}
               >
                 <Text style={styles.voteButtonText}>{player}</Text>
@@ -177,7 +189,15 @@ export default function Chatroom() {
       }
     };
 
+    const handleCountdown = (seconds: number | null) => {
+      if (seconds === null) timerLength.current = 0;
+      else timerLength.current = Math.max(timerLength.current, seconds);
+      setCountdown(seconds);
+    };
+
     const handleCountdownComplete = (result: string | null) => {
+      timerLength.current = 0;
+      setCountdown(null);
       if (result === "end") {
         return;
       }
@@ -190,18 +210,25 @@ export default function Chatroom() {
         socket.emit("vote");
         setPhase("vote");
         setStatusText("");
+        playGameSound("phase");
         return;
       }
 
       clearAnswers();
-      socket.emit("question");
       setPhase("qa");
       setStatusText("");
+      setQuestion("Waiting for the next question...");
+      setSelectedVote(null);
+      setRoundClosed(false);
+      setMessage("");
       hasAnswered.current = false;
       hasVoted.current = false;
+      socket.emit("question");
+      playGameSound("phase");
     };
 
     const handleVoteResult = () => {
+      setRoundClosed(true);
       setStatusText("Vote counted");
     };
 
@@ -211,32 +238,41 @@ export default function Chatroom() {
       setStatusText("You were eliminated.");
     };
 
-    const handleGameOver = (resultObj: { result?: string }) => {
+    const handleGameOver = (resultObj: { result?: string } | null) => {
       router.replace({
         pathname: "/lv3/ending",
-        params: { result: resultObj?.result === "lose" ? "lose" : "win" },
+        params: { result: resultObj?.result ?? "" },
       });
     };
 
-    socket.emit("question");
-    setPhase("qa");
+    const handleDisconnect = () => {
+      setConnected(false);
+      setCountdown(null);
+      setStatusText("Game connection lost. Return to the lobby to rejoin.");
+    };
 
     socket.on("question", handleQuestion);
     socket.on("answer", handleChat);
-    socket.on("countdown", setCountdown);
+    socket.on("countdown", handleCountdown);
     socket.on("countdown complete", handleCountdownComplete);
     socket.on("vote result", handleVoteResult);
     socket.on("eliminated", handleEliminated);
     socket.on("gg", handleGameOver);
+    socket.on("disconnect", handleDisconnect);
+    if (socket.connected) socket.emit("question");
+    else handleDisconnect();
 
     return () => {
       socket.off("question", handleQuestion);
       socket.off("answer", handleChat);
-      socket.off("countdown", setCountdown);
+      socket.off("countdown", handleCountdown);
       socket.off("countdown complete", handleCountdownComplete);
       socket.off("vote result", handleVoteResult);
       socket.off("eliminated", handleEliminated);
       socket.off("gg", handleGameOver);
+      socket.off("disconnect", handleDisconnect);
+      stopGameSound();
+      disconnectSocket();
     };
   }, [router]);
 
@@ -251,22 +287,35 @@ export default function Chatroom() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.overlayWrapper,
             compact && styles.overlayWrapperCompact,
           ]}
         >
           <View style={[styles.overlay, compact && styles.overlayCompact]}>
-            <Text style={[styles.title, compact && styles.titleCompact]}>
-              Chat Room
-            </Text>
-            {settings.showCountdown && countdown !== null ? (
-              <Text style={styles.countdown}>{countdown}</Text>
+            <View style={styles.header}>
+              <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact]}>
+                {phase === "qa" ? "Answer Round" : "Voting Round"}
+              </Text>
+              <SoundToggle />
+            </View>
+            {settings.showCountdown && countdown !== null && connected ? (
+              <View style={styles.timer}>
+                <Text style={[styles.countdown, countdown <= 10 && styles.timerUrgent]}>{countdown}s</Text>
+                <View style={styles.timerTrack}>
+                  <View style={[styles.timerFill, { width: `${100 * countdown / Math.max(1, timerLength.current)}%` }, countdown <= 10 && styles.timerFillUrgent]} />
+                </View>
+              </View>
             ) : null}
             {isEliminated || statusText ? (
-              <Text style={styles.statusText}>{statusText}</Text>
+              <Text accessibilityLiveRegion="polite" style={styles.statusText}>{statusText || "You were eliminated."}</Text>
             ) : null}
-            {renderPhase()}
+            {connected ? renderPhase() : (
+              <Pressable accessibilityRole="button" onPress={() => router.replace("/lv3/loading")} style={styles.answerButton}>
+                <Text style={styles.answerButtonText}>Back to Lobby</Text>
+              </Pressable>
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -301,22 +350,36 @@ const styles = StyleSheet.create({
   overlayCompact: {
     maxWidth: 520,
   },
+  header: {
+    width: "100%",
+    maxWidth: 520,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    marginBottom: 12,
+  },
   title: {
+    flexShrink: 1,
     fontSize: 26,
     fontWeight: "bold",
     color: "#fff",
-    marginBottom: 8,
-    textAlign: "center",
   },
   titleCompact: {
     fontSize: 22,
   },
   countdown: {
-    fontSize: 34,
-    color: "#ff5c5c",
+    fontSize: 24,
+    color: "#a7e8ff",
     fontWeight: "bold",
-    marginBottom: 12,
+    minWidth: 52,
+    fontVariant: ["tabular-nums"],
   },
+  timer: { width: "100%", maxWidth: 520, flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 12 },
+  timerTrack: { flex: 1, height: 5, borderRadius: 4, backgroundColor: "#314554", overflow: "hidden" },
+  timerFill: { height: "100%", backgroundColor: "#63d6ef" },
+  timerUrgent: { color: "#ffad9c" },
+  timerFillUrgent: { backgroundColor: "#ff947f" },
   statusText: {
     color: "#d6ecff",
     fontSize: 14,
@@ -398,10 +461,13 @@ const styles = StyleSheet.create({
   },
   voteButton: {
     backgroundColor: "#1e90ff",
+    borderWidth: 1,
+    borderColor: "transparent",
     paddingVertical: 11,
     paddingHorizontal: 24,
     borderRadius: 8,
   },
+  voteSelected: { backgroundColor: "#104f44", borderColor: "#7ce3b4" },
   buttonDisabled: {
     opacity: 0.55,
   },

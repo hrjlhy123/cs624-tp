@@ -1,0 +1,23 @@
+# Local command access is limited to this project, plus minimal runtime reads.
+# This does not restrict independently running MCP/browser/computer-use tools.
+default_permissions = "whoisai-only"
+approval_policy = "never"
+
+[permissions.whoisai-only]
+description = "Read and edit only the whoisai project, with minimal runtime reads."
+
+[permissions.whoisai-only.filesystem]
+":root" = "deny"
+":minimal" = "read"
+'D:\Work\Project\6-4-cs624-tp' = "write"
+'D:\Work\Project\6-4-cs624-tp\.git' = "read"
+'D:\Work\Project\6-4-cs624-tp\.codex' = "read"
+'D:\Work\ParSeeker\parseeker002' = "read"
+'D:\Work\Project\4-2-CareerTimeline' = "read"
+
+# Preserve network access; this profile scopes filesystem access.
+[permissions.whoisai-only.network]
+enabled = true
+
+[windows]
+sandbox = "elevated"

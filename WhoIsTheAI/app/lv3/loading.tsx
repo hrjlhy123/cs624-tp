@@ -9,8 +9,11 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { getGameSettings } from "../../utils/gameSettings";
-import { getSocket, initSocket } from "../../utils/socketRef";
+import { SoundToggle } from "../../components/SoundToggle";
+import { playGameSound, stopGameSound } from "../../utils/gameAudio";
+import { useGameSettings } from "../../utils/gameSettings";
+import { disconnectSocket, getSocket, initSocket } from "../../utils/socketRef";
+import { useGameMusic } from "../../utils/useGameMusic";
 
 type Player = {
   name: string;
@@ -20,9 +23,11 @@ type Player = {
 export default function Loading() {
   const router = useRouter();
   const { width, height } = useWindowDimensions();
-  const settings = getGameSettings();
+  const settings = useGameSettings();
+  useGameMusic();
   const compact = settings.compactMode || width < 420 || height < 680;
-  const playersRef = useRef<Player[]>([]);
+  const readyRef = useRef(false);
+  const enteringGame = useRef(false);
   const [players, setPlayers] = useState<Player[]>([]);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isConnected, setIsConnected] = useState(false);
@@ -43,23 +48,30 @@ export default function Loading() {
       setConnectionError("Unable to connect to the game server.");
     };
 
-    const handlePlayers = (playerList: Player[]) => {
-      const list = Array.isArray(playerList) ? playerList : [];
-      const humanPlayers = list.filter((player) => player.name !== "AI");
-      setPlayers(humanPlayers);
-      playersRef.current = list;
+    const handleDisconnect = () => {
+      readyRef.current = false;
+      setIsReadySent(false);
+      setIsConnected(false);
+      setCountdown(null);
+      setPlayers([]);
     };
 
-    const handleCountdownComplete = () => {
-      router.replace({
-        pathname: "/lv4/chatroom",
-        params: { players: JSON.stringify(playersRef.current) },
-      });
+    const handlePlayers = (playerList: Player[]) => {
+      const list = Array.isArray(playerList) ? playerList : [];
+      const humanPlayers = list.filter((player) => typeof player?.name === "string" && player.name !== "AI");
+      setPlayers(humanPlayers);
+    };
+
+    const handleCountdownComplete = (phase: string | null) => {
+      if (phase != null || !readyRef.current || enteringGame.current) return;
+      enteringGame.current = true;
+      playGameSound("phase");
+      router.replace("/lv4/chatroom");
     };
 
     socket.on("connect", updateConnected);
     socket.on("connect_error", handleConnectError);
-    socket.on("disconnect", () => setIsConnected(false));
+    socket.on("disconnect", handleDisconnect);
     socket.on("players", handlePlayers);
     socket.on("countdown", setCountdown);
     socket.on("countdown complete", handleCountdownComplete);
@@ -68,25 +80,29 @@ export default function Loading() {
       updateConnected();
     } else {
       socket.connect();
-      socket.emit("playerlist");
     }
 
     return () => {
       socket.off("connect", updateConnected);
       socket.off("connect_error", handleConnectError);
-      socket.off("disconnect");
+      socket.off("disconnect", handleDisconnect);
       socket.off("players", handlePlayers);
       socket.off("countdown", setCountdown);
       socket.off("countdown complete", handleCountdownComplete);
+      if (!enteringGame.current) disconnectSocket();
     };
   }, [router]);
 
   const markReady = () => {
     const socket = getSocket();
-    if (!socket || !socket.connected || isReadySent) return;
+    if (!socket?.connected || readyRef.current) return;
+    readyRef.current = true;
     socket.emit("ready");
     setIsReadySent(true);
+    playGameSound("confirm");
   };
+
+  const readyCount = players.filter((player) => player.ready).length;
 
   return (
     <ImageBackground
@@ -94,25 +110,31 @@ export default function Loading() {
       style={styles.background}
       blurRadius={2}
     >
-      <View style={styles.overlayWrapper}>
+      <ScrollView contentContainerStyle={styles.overlayWrapper}>
         <View style={[styles.overlay, compact && styles.overlayCompact]}>
-          <Text style={[styles.title, compact && styles.titleCompact]}>
-            Loading
-          </Text>
+          <View style={styles.header}>
+            <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact]}>
+              Lobby
+            </Text>
+            <SoundToggle />
+          </View>
           <Text style={styles.statusText}>
-            {isConnected ? "Connected" : "Connecting..."}
+            {isConnected ? "Connected" : connectionError ? "Disconnected" : "Connecting..."}
           </Text>
           {connectionError ? (
             <Text style={styles.errorText}>{connectionError}</Text>
           ) : null}
 
-          <Text style={styles.subtitle}>Players</Text>
-          <ScrollView style={styles.playerList}>
+          <Text style={styles.subtitle}>Players {players.length ? `(${readyCount}/${players.length} ready)` : ""}</Text>
+          <ScrollView style={styles.playerList} nestedScrollEnabled>
             {players.length ? (
               players.map((player) => (
-                <Text key={player.name} style={styles.player}>
-                  {player.name} - {player.ready ? "ready" : "waiting"}
-                </Text>
+                <View key={player.name} style={styles.playerRow}>
+                  <Text style={styles.player}>{player.name}</Text>
+                  <Text style={[styles.playerState, player.ready && styles.readyText]}>
+                    {player.ready ? "Ready" : "Waiting"}
+                  </Text>
+                </View>
               ))
             ) : (
               <Text style={styles.emptyText}>Waiting for players...</Text>
@@ -120,9 +142,10 @@ export default function Loading() {
           </ScrollView>
 
           <Pressable
-            style={[
+            accessibilityRole="button"
+            style={({ pressed }) => [
               styles.button,
-              (!isConnected || isReadySent) && styles.buttonDisabled,
+              (pressed || !isConnected || isReadySent) && styles.buttonDisabled,
             ]}
             onPress={markReady}
             disabled={!isConnected || isReadySent}
@@ -135,8 +158,22 @@ export default function Loading() {
           {settings.showCountdown && countdown !== null ? (
             <Text style={styles.countdown}>{countdown}</Text>
           ) : null}
+          {connectionError ? (
+            <Pressable accessibilityRole="button" style={styles.textButton} onPress={() => {
+              setConnectionError("");
+              getSocket()?.connect();
+            }}>
+              <Text style={styles.buttonText}>Retry Connection</Text>
+            </Pressable>
+          ) : null}
+          <Pressable accessibilityRole="button" style={styles.textButton} onPress={() => {
+            stopGameSound();
+            router.dismissTo("/");
+          }}>
+            <Text style={styles.buttonText}>Back Home</Text>
+          </Pressable>
         </View>
-      </View>
+      </ScrollView>
     </ImageBackground>
   );
 }
@@ -148,7 +185,7 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   overlayWrapper: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
     padding: 18,
@@ -165,11 +202,19 @@ const styles = StyleSheet.create({
   overlayCompact: {
     padding: 18,
   },
+  header: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    marginBottom: 8,
+  },
   title: {
+    flexShrink: 1,
     fontSize: 26,
     fontWeight: "900",
     color: "#fff",
-    marginBottom: 8,
   },
   titleCompact: {
     fontSize: 22,
@@ -197,11 +242,20 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   player: {
+    flex: 1,
     fontSize: 16,
     color: "#f0f0f0",
-    textAlign: "center",
-    marginVertical: 4,
   },
+  playerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderColor: "#344854",
+  },
+  playerState: { color: "#c4cbd2", fontSize: 14, fontWeight: "600" },
+  readyText: { color: "#8ce9bd" },
   emptyText: {
     fontSize: 15,
     color: "#cfcfcf",
@@ -219,6 +273,7 @@ const styles = StyleSheet.create({
   buttonDisabled: {
     opacity: 0.55,
   },
+  textButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12, marginTop: 6 },
   buttonText: {
     color: "#fff",
     fontWeight: "bold",

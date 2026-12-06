@@ -25,6 +25,7 @@
     },
     "plugins": [
       "expo-router",
+      ["expo-audio", { "microphonePermission": false }],
       [
         "expo-splash-screen",
         {

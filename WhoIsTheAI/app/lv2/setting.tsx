@@ -1,5 +1,4 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
 import {
   ImageBackground,
   Pressable,
@@ -11,32 +10,24 @@ import {
   useWindowDimensions,
 } from "react-native";
 import {
-  GameSettings,
-  getGameSettings,
+  defaultSettings,
+  useGameSettings,
   updateGameSettings,
 } from "../../utils/gameSettings";
 
-const defaultSettings: GameSettings = {
-  autoFocusAnswer: true,
-  showCountdown: true,
-  compactMode: false,
-};
+const controls = [
+  { key: "soundEffects", label: "Sound effects" },
+  { key: "backgroundMusic", label: "Background music" },
+  { key: "autoFocusAnswer", label: "Answer focus", hint: "Focus input on each round" },
+  { key: "showCountdown", label: "Countdown", hint: "Show round timer" },
+  { key: "compactMode", label: "Compact layout", hint: "Use tighter game spacing" },
+] as const;
 
 export default function Setting() {
   const router = useRouter();
   const { width, height } = useWindowDimensions();
   const compact = width < 420 || height < 680;
-  const [settings, setSettings] = useState<GameSettings>(() =>
-    getGameSettings()
-  );
-
-  const updateSetting = (next: Partial<GameSettings>) => {
-    setSettings(updateGameSettings(next));
-  };
-
-  const resetSettings = () => {
-    setSettings(updateGameSettings(defaultSettings));
-  };
+  const settings = useGameSettings();
 
   return (
     <ImageBackground
@@ -56,50 +47,27 @@ export default function Setting() {
           </Text>
 
           <View style={styles.section}>
-            <View style={styles.settingRow}>
-              <View style={styles.settingCopy}>
-                <Text style={styles.settingLabel}>Answer focus</Text>
-                <Text style={styles.settingHint}>Focus input on each round</Text>
+            {controls.map((control) => (
+              <View key={control.key} style={styles.settingRow}>
+                <View style={styles.settingCopy}>
+                  <Text style={styles.settingLabel}>{control.label}</Text>
+                  {"hint" in control ? (
+                    <Text style={styles.settingHint}>{control.hint}</Text>
+                  ) : null}
+                </View>
+                <Switch
+                  accessibilityLabel={control.label}
+                  value={settings[control.key]}
+                  onValueChange={(value) => updateGameSettings({ [control.key]: value })}
+                  trackColor={{ false: "#555", true: "#5caeff" }}
+                  thumbColor={settings[control.key] ? "#fff" : "#ddd"}
+                />
               </View>
-              <Switch
-                value={settings.autoFocusAnswer}
-                onValueChange={(value) =>
-                  updateSetting({ autoFocusAnswer: value })
-                }
-                trackColor={{ false: "#555", true: "#5caeff" }}
-                thumbColor={settings.autoFocusAnswer ? "#fff" : "#ddd"}
-              />
-            </View>
-
-            <View style={styles.settingRow}>
-              <View style={styles.settingCopy}>
-                <Text style={styles.settingLabel}>Countdown</Text>
-                <Text style={styles.settingHint}>Show round timer</Text>
-              </View>
-              <Switch
-                value={settings.showCountdown}
-                onValueChange={(value) => updateSetting({ showCountdown: value })}
-                trackColor={{ false: "#555", true: "#5caeff" }}
-                thumbColor={settings.showCountdown ? "#fff" : "#ddd"}
-              />
-            </View>
-
-            <View style={styles.settingRow}>
-              <View style={styles.settingCopy}>
-                <Text style={styles.settingLabel}>Compact layout</Text>
-                <Text style={styles.settingHint}>Use tighter game spacing</Text>
-              </View>
-              <Switch
-                value={settings.compactMode}
-                onValueChange={(value) => updateSetting({ compactMode: value })}
-                trackColor={{ false: "#555", true: "#5caeff" }}
-                thumbColor={settings.compactMode ? "#fff" : "#ddd"}
-              />
-            </View>
+            ))}
           </View>
 
           <View style={styles.buttonRow}>
-            <Pressable style={styles.secondaryButton} onPress={resetSettings}>
+            <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => updateGameSettings(defaultSettings)}>
               <Text style={styles.secondaryButtonText}>Reset</Text>
             </Pressable>
             <Pressable
