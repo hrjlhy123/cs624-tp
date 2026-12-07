@@ -9,14 +9,15 @@ type Props = PropsWithChildren<{
 export function GameBackdrop({ children, blurRadius = 2 }: Props) {
   return (
     <View style={styles.frame}>
-      <View aria-hidden pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <ImageBackground
-          source={require("../assets/images/background.jpg")}
-          style={StyleSheet.absoluteFill}
-          blurRadius={blurRadius}
-        />
-      </View>
-      <NetworkCanvas />
+      <NetworkCanvas>
+        <View aria-hidden pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <ImageBackground
+            source={require("../assets/images/background.jpg")}
+            style={StyleSheet.absoluteFill}
+            blurRadius={blurRadius}
+          />
+        </View>
+      </NetworkCanvas>
       {children}
     </View>
   );

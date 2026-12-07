@@ -1,3 +1,5 @@
-export function NetworkCanvas() {
-  return null;
+import type { PropsWithChildren } from "react";
+
+export function NetworkCanvas({ children }: PropsWithChildren) {
+  return children;
 }
