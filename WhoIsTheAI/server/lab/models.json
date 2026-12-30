@@ -1,0 +1,72 @@
+{
+  "qwen": {
+    "model": "Qwen/Qwen3.5-9B",
+    "repo": "unsloth/Qwen3.5-9B-GGUF",
+    "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
+    "file": "Qwen3.5-9B-Q4_K_M.gguf",
+    "bytes": 5680522464,
+    "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+    "quant": "Q4_K_M",
+    "license": "apache-2.0"
+  },
+  "deepseek": {
+    "model": "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
+    "repo": "unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF",
+    "revision": "eb48357c179d34dbf515983f798dfb8752a0f261",
+    "file": "DeepSeek-R1-0528-Qwen3-8B-Q4_K_M.gguf",
+    "bytes": 5027785216,
+    "sha256": "a86349a4180c4e6bb43f874c29c404fa2be3f90b15509bd6d86f697dba724ec1",
+    "quant": "Q4_K_M",
+    "license": "mit"
+  },
+  "glm": {
+    "model": "zai-org/GLM-4.6V-Flash",
+    "repo": "unsloth/GLM-4.6V-Flash-GGUF",
+    "revision": "c78a0727cb5ee489db2f218a212f613943023ee8",
+    "file": "GLM-4.6V-Flash-Q4_K_M.gguf",
+    "bytes": 6166578784,
+    "sha256": "4f06cac67c0ad96cabe4b6a99123f02393e63a4aaacc03486e0939dac0df0f31",
+    "quant": "Q4_K_M",
+    "license": "mit"
+  },
+  "gemma": {
+    "model": "google/gemma-4-E4B-it",
+    "repo": "unsloth/gemma-4-E4B-it-GGUF",
+    "revision": "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
+    "file": "gemma-4-E4B-it-Q4_K_M.gguf",
+    "bytes": 4977171584,
+    "sha256": "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
+    "quant": "Q4_K_M",
+    "license": "apache-2.0"
+  },
+  "llama": {
+    "model": "meta-llama/Llama-3.1-8B-Instruct",
+    "repo": "bartowski/Meta-Llama-3.1-8B-Instruct-GGUF",
+    "revision": "bf5b95e96dac0462e2a09145ec66cae9a3f12067",
+    "file": "Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf",
+    "bytes": 4920739232,
+    "sha256": "7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c",
+    "quant": "Q4_K_M",
+    "license": "llama3.1"
+  },
+  "nemotron": {
+    "model": "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16",
+    "repo": "nvidia/NVIDIA-Nemotron-3-Nano-4B-GGUF",
+    "revision": "ba223d14e45525f7fae81db77ea8cabeb2fc6c25",
+    "file": "NVIDIA-Nemotron3-Nano-4B-Q4_K_M.gguf",
+    "bytes": 2837072864,
+    "sha256": "be5d9a656a51922f24f1f09a759cebb694e1f5d9728bf0ef9f8c972c5a0b5ef2",
+    "quant": "Q4_K_M",
+    "license": "nvidia-nemotron-open-model-license"
+  },
+  "oss": {
+    "model": "openai/gpt-oss-20b",
+    "repo": "ggml-org/gpt-oss-20b-GGUF",
+    "revision": "41e8a94d15d62070b36cf4553a0250717ecf46b8",
+    "file": "gpt-oss-20b-MXFP4.gguf",
+    "bytes": 12109566624,
+    "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901",
+    "quant": "MXFP4",
+    "license": "apache-2.0"
+  }
+}

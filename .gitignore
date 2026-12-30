@@ -1,0 +1,8 @@
+/research/
+*.gguf
+*.safetensors
+*.jsonl
+**/WhoIsTheAI-Lab/
+**/.runtime/
+**/lab-results/
+**/sha256-*

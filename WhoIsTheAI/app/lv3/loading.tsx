@@ -29,6 +29,7 @@ export default function Loading() {
   const readyRef = useRef(false);
   const enteringGame = useRef(false);
   const [players, setPlayers] = useState<Player[]>([]);
+  const [rules, setRules] = useState("");
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [isReadySent, setIsReadySent] = useState(false);
@@ -48,9 +49,12 @@ export default function Loading() {
       setConnectionError("Unable to connect to the game server.");
     };
 
-    const handleDisconnect = () => {
+    const resetReady = () => {
       readyRef.current = false;
       setIsReadySent(false);
+    };
+    const handleDisconnect = () => {
+      resetReady();
       setIsConnected(false);
       setCountdown(null);
       setPlayers([]);
@@ -61,6 +65,10 @@ export default function Loading() {
       const humanPlayers = list.filter((player) => typeof player?.name === "string" && player.name !== "AI");
       setPlayers(humanPlayers);
     };
+    const handleRules = ({ self, tie }: { self: boolean; tie: "none" | "single" | "all" }) => {
+      const ties = { none: "No elimination on ties", single: "One random leader out", all: "All leaders out" };
+      setRules([self ? "Self-votes allowed" : "No self-votes", ties[tie]].join(" / "));
+    };
 
     const handleCountdownComplete = (phase: string | null) => {
       if (phase != null || !readyRef.current || enteringGame.current) return;
@@ -70,9 +78,11 @@ export default function Loading() {
     };
 
     socket.on("connect", updateConnected);
+    socket.on("ready reset", resetReady);
     socket.on("connect_error", handleConnectError);
     socket.on("disconnect", handleDisconnect);
     socket.on("players", handlePlayers);
+    socket.on("room rules", handleRules);
     socket.on("countdown", setCountdown);
     socket.on("countdown complete", handleCountdownComplete);
 
@@ -84,9 +94,11 @@ export default function Loading() {
 
     return () => {
       socket.off("connect", updateConnected);
+      socket.off("ready reset", resetReady);
       socket.off("connect_error", handleConnectError);
       socket.off("disconnect", handleDisconnect);
       socket.off("players", handlePlayers);
+      socket.off("room rules", handleRules);
       socket.off("countdown", setCountdown);
       socket.off("countdown complete", handleCountdownComplete);
       if (!enteringGame.current) disconnectSocket();
@@ -121,6 +133,7 @@ export default function Loading() {
             <Text style={styles.errorText}>{connectionError}</Text>
           ) : null}
 
+          {rules ? <Text style={styles.statusText}>{rules}</Text> : null}
           <Text style={styles.subtitle}>Players {players.length ? `(${readyCount}/${players.length} ready)` : ""}</Text>
           <ScrollView style={styles.playerList} nestedScrollEnabled>
             {players.length ? (

@@ -3,7 +3,11 @@
 
 A multiplayer social deduction game where players try to identify who among them is secretly an AI. The AI is powered by OpenAI's GPT API and is designed to mimic real human responses, making the game both challenging and fun.
 
-## 🎮 Gameplay Rules
+The **Who Is AI** button opens the original multiplayer game. **[Who Is Who?](server/who/README.md)** is a separate, local-only spectator game in which 3-7 models try to identify one another. It is locked on the public site.
+
+[Optional room configuration, simulated ballots, local model setup and replay](server/lab/README.md)
+
+## 🎮 Who Is AI Rules
 
 1. Each game has 2–7 real players and one hidden AI.
 2. All players answer the same question in each round.
@@ -19,6 +23,7 @@ A multiplayer social deduction game where players try to identify who among them
 | Page         | Description                                           |
 |--------------|-------------------------------------------------------|
 | Welcome      | Entry screen with team info and navigation options   |
+| Who Is Who?  | Local match setup, anonymous replies, reveal and rankings |
 | Intro        | Scrollable game rules and policy                     |
 | Settings     | Placeholder for future settings                      |
 | Dashboard    | Game statistics from MongoDB (total games, win rates)|

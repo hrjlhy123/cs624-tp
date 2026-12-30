@@ -1,0 +1,14 @@
+{
+  "id": "mixed",
+  "version": 1,
+  "items": [
+    { "id": "mixed-1", "type": "objective", "difficulty": "easy", "text": "Which shape has three sides?" },
+    { "id": "mixed-2", "type": "objective", "difficulty": "medium", "text": "What is the name of the process that turns water vapor into liquid?" },
+    { "id": "mixed-3", "type": "open", "difficulty": "easy", "text": "Suggest a name for a quiet riverside cafe." },
+    { "id": "mixed-4", "type": "open", "difficulty": "medium", "text": "Describe a foggy morning without using the word fog." },
+    { "id": "mixed-5", "type": "open", "difficulty": "hard", "text": "Describe a clock without mentioning time or numbers." },
+    { "id": "mixed-6", "type": "reasoning", "difficulty": "easy", "text": "A blue block sits above a red one. Which is lower?" },
+    { "id": "mixed-7", "type": "reasoning", "difficulty": "medium", "text": "A comes before B, and C comes before A. Which comes last?" },
+    { "id": "mixed-8", "type": "reasoning", "difficulty": "hard", "text": "What is the smallest positive integer that leaves remainder one when divided by three and by five, but is even?" }
+  ]
+}

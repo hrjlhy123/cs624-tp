@@ -18,7 +18,24 @@ function getOpenAIClient() {
   return openai;
 }
 
-export async function GPT(model, base64Image, message = null) {
+export async function generator(model) {
+  if (model === "constant-pass") return async () => "pass";
+  if (model === "gpt-4o") {
+    return async ({ prompt, signal }) => {
+      const reply = await GPT(model, null, prompt, signal);
+      return reply?.message?.content || "not sure";
+    };
+  }
+  const { connectLocal } = await import("./lab/local.js");
+  const local = await connectLocal(model);
+  return async ({ prompt, seed, signal }) => {
+    const result = await local.call(prompt, seed, "answer", signal);
+    if (result.error) throw Error(result.error);
+    return result.visible;
+  };
+}
+
+export async function GPT(model, base64Image, message = null, signal) {
   const client = getOpenAIClient();
   if (!client) return null;
 
@@ -42,7 +59,7 @@ export async function GPT(model, base64Image, message = null) {
           ].filter(Boolean),
         },
       ],
-    });
+    }, { signal });
 
     return response.choices[0];
   } catch (error) {

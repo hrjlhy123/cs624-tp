@@ -227,6 +227,16 @@ export default function Chatroom() {
       playGameSound("phase");
     };
 
+    const handleBallot = (options: string[]) => setVoteOptions(options);
+    const handleRejection = () => {
+      hasVoted.current = false;
+      setSelectedVote(null);
+      setStatusText("Vote unavailable. Choose another player.");
+    };
+    const handleUnavailable = () => {
+      setConnected(false);
+      setStatusText("Game unavailable. Return to the lobby.");
+    };
     const handleVoteResult = () => {
       setRoundClosed(true);
       setStatusText("Vote counted");
@@ -256,6 +266,9 @@ export default function Chatroom() {
     socket.on("countdown", handleCountdown);
     socket.on("countdown complete", handleCountdownComplete);
     socket.on("vote result", handleVoteResult);
+    socket.on("ballot", handleBallot);
+    socket.on("vote rejected", handleRejection);
+    socket.on("game unavailable", handleUnavailable);
     socket.on("eliminated", handleEliminated);
     socket.on("gg", handleGameOver);
     socket.on("disconnect", handleDisconnect);
@@ -268,6 +281,9 @@ export default function Chatroom() {
       socket.off("countdown", handleCountdown);
       socket.off("countdown complete", handleCountdownComplete);
       socket.off("vote result", handleVoteResult);
+      socket.off("ballot", handleBallot);
+      socket.off("vote rejected", handleRejection);
+      socket.off("game unavailable", handleUnavailable);
       socket.off("eliminated", handleEliminated);
       socket.off("gg", handleGameOver);
       socket.off("disconnect", handleDisconnect);

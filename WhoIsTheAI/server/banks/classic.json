@@ -1,0 +1,16 @@
+{
+  "id": "classic",
+  "version": 1,
+  "items": [
+    { "id": "classic-1", "type": "objective", "difficulty": "easy", "text": "What is the capital of France?" },
+    { "id": "classic-2", "type": "objective", "difficulty": "easy", "text": "What color is the sky?" },
+    { "id": "classic-3", "type": "objective", "difficulty": "easy", "text": "How many continents are there?" },
+    { "id": "classic-4", "type": "objective", "difficulty": "easy", "text": "Name a mammal that can fly." },
+    { "id": "classic-5", "type": "objective", "difficulty": "easy", "text": "What is the boiling point of water in Celsius?" },
+    { "id": "classic-6", "type": "objective", "difficulty": "easy", "text": "Who wrote 'Hamlet'?" },
+    { "id": "classic-7", "type": "objective", "difficulty": "easy", "text": "What is the largest ocean?" },
+    { "id": "classic-8", "type": "objective", "difficulty": "easy", "text": "Which planet is known as the Red Planet?" },
+    { "id": "classic-9", "type": "objective", "difficulty": "easy", "text": "What is 7 multiplied by 8?" },
+    { "id": "classic-10", "type": "objective", "difficulty": "easy", "text": "What is the chemical symbol for gold?" }
+  ]
+}

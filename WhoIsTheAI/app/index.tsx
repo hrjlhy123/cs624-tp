@@ -1,11 +1,32 @@
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import Feather from "@expo/vector-icons/Feather";
 import { GameBackdrop } from "../components/GameBackdrop";
+import { canWatch, localOnly, spectator } from "../utils/who";
 
 export default function App() {
   const router = useRouter();
   const { width, height } = useWindowDimensions();
   const compact = width < 420 || height < 680;
+  const [note, setNote] = useState(localOnly);
+  const [available, setAvailable] = useState(false);
+
+  useEffect(() => {
+    if (!canWatch()) return;
+    const waiting = "Waiting for the local game server.";
+    setNote(waiting);
+    const socket = spectator();
+    socket.io.reconnection(true).reconnectionAttempts(Infinity).reconnectionDelayMax(8000);
+    socket.on("catalog", () => setAvailable(true));
+    socket.on("connect_error", () => setNote(socket.active ? waiting : "Local play is disabled on the server."));
+    socket.on("disconnect", () => {
+      setNote(waiting);
+      setAvailable(false);
+    });
+    socket.connect();
+    return () => { socket.disconnect(); };
+  }, []);
 
   return (
     <GameBackdrop>
@@ -26,10 +47,27 @@ export default function App() {
 
           <View style={styles.buttonGroup}>
             <Pressable
-              style={styles.primaryButton}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
               onPress={() => router.push("/lv2/intro")}
             >
-              <Text style={styles.buttonText}>Start Game</Text>
+              <View style={styles.modeLabel}>
+                <Feather name="play" size={18} color="#fff" />
+                <Text style={styles.buttonText}>Who Is AI</Text>
+              </View>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !available }}
+              disabled={!available}
+              style={({ pressed }) => [styles.secondaryButton, available && styles.local, pressed && styles.pressed]}
+              onPress={() => router.push("./who")}
+            >
+              <View style={styles.modeLabel}>
+                <Feather name={available ? "eye" : "lock"} size={18} color={available ? "#76debd" : "#bdc9d7"} />
+                <Text style={[styles.buttonText, !available && styles.locked]}>Who Is Who?</Text>
+              </View>
+              {!available && <Text style={styles.note}>{note}</Text>}
             </Pressable>
             <Pressable
               style={styles.secondaryButton}
@@ -105,6 +143,11 @@ const styles = StyleSheet.create({
     width: "100%",
     gap: 10,
   },
+  modeLabel: { flexDirection: "row", gap: 9, alignItems: "center", justifyContent: "center" },
+  local: { borderColor: "#68cdb4", backgroundColor: "rgba(34,127,109,0.33)" },
+  note: { color: "#c2ccdc", textAlign: "center", fontSize: 13, marginTop: 5 },
+  pressed: { opacity: 0.76 },
+  locked: { color: "#ced8e7" },
   primaryButton: {
     backgroundColor: "#1e90ff",
     paddingVertical: 13,
